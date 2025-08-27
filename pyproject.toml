@@ -1,0 +1,20 @@
+[project]
+name = "deeprag"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "accelerate>=1.10.0",
+    "datasets>=4.0.0",
+    "peft>=0.17.1",
+    "scikit-learn>=1.7.1",
+    "tensorboard>=2.20.0",
+    "torch>=2.8.0",
+    "transformers>=4.55.4",
+    "wandb>=0.21.1",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

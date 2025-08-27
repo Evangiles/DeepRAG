@@ -1,0 +1,73 @@
+# DeepRAG Paper-Faithful Configuration
+# 논문 기반 설정 템플릿 (미명시 항목들의 실용적 기본값)
+
+# 1. 데이터 설정
+data:
+  qa_dataset_path: "151.금융,_법률_문서_기계독해_데이터 2/01-1.정식개방데이터/Training/02.라벨링데이터/TL_multiple_choice.json"
+  vectordb_path: "vectordb/unified/"
+  
+# 2. Binary Tree Search (데이터 합성)
+bts:
+  max_steps_T: 4                    # 논문 미명시, 실용적 시작값
+  auto_tune_budget: true            # BTS 합성 후 p95 기반 재조정
+  max_retrieval_per_trajectory: 3   # 검색 횟수 상한
+  
+# 3. 모델 설정
+model:
+  base_model: "Qwen/Qwen2.5-32B-Instruct"
+  device: "auto"                    # CUDA/MPS/CPU 자동 선택
+  max_new_tokens: 512
+  temperature: 0.7
+  do_sample: truetensor_parallel_size: 4
+  gpu_memory_utilization: 0.90
+  max_model_len: 4096
+
+# 4. 검색 설정 (논문 미명시)
+retrieval:
+  top_k: 5                          # R(q)에서 가져올 문서 수
+  similarity_threshold: 0.7         # 최소 유사도 (선택사항)
+  
+# 5. Stage I: Imitation Learning
+stage1_il:
+  learning_rate: 2e-5
+  batch_size: 4
+  gradient_accumulation_steps: 8
+  num_epochs: 3
+  warmup_ratio: 0.1
+  weight_decay: 0.01
+  
+  # LoRA 설정
+  lora:
+    r: 16
+    alpha: 32
+    dropout: 0.1
+    target_modules: ["q_proj", "v_proj", "k_proj", "o_proj"]
+    
+# 6. Stage II: Chain of Calibration  
+stage2_coc:
+  beta: 0.1                         # 논문 미명시, 0.05~0.2 스윕 권장
+  beta_sweep: [0.05, 0.1, 0.2]      # 자동 스윕용
+  ref_model: "stage1_il"            # π_ref = Stage-I 모델
+  learning_rate: 1e-5               # CoC는 더 낮은 LR
+  batch_size: 2
+  gradient_accumulation_steps: 16
+  num_epochs: 1
+  
+# 7. 정답 판정 (IsEqual 구현)
+answer_validation:
+  exact_match_tolerance: 0.1        # 숫자 답변 절대 오차
+  relative_error_tolerance: 0.005   # 상대 오차 (0.5%)
+  
+# 8. 로깅 및 저장
+logging:
+  log_level: "INFO"
+  save_steps: 100
+  eval_steps: 500
+  output_dir: "./output"
+  run_name: "deeprag_paper_faithful"
+  
+# 9. 하드웨어 최적화
+optimization:
+  fp16: true
+  gradient_checkpointing: true
+  dataloader_num_workers: 4
